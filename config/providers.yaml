@@ -1,0 +1,16 @@
+# Modelos padrão. Chaves, URLs e senhas ficam somente no ambiente (.env).
+providers:
+  ollama:
+    default_model: gemma4
+  ninerouter:
+    default_model: gpt-4o-mini
+  openai:
+    default_model: gpt-4o-mini
+  anthropic:
+    default_model: claude-sonnet-4-5
+  gemini:
+    default_model: gemini-2.5-flash
+  groq:
+    default_model: llama-3.3-70b-versatile
+  openrouter:
+    default_model: openai/gpt-4o-mini
