@@ -74,9 +74,11 @@ Variáveis principais:
 - `OPERATING_MODE` — `SAFE_SIMULATION` (padrão) ou `LAB_AUTHORIZED`
 - `LAB_AUTHORIZATION_TOKEN` — segredo do servidor para pedidos R2
 - `CYBERSENTINEL_USE_DB` e `DATABASE_URL` — PostgreSQL (`postgresql+psycopg://...`)
-- `OLLAMA_BASE_URL`, `OLLAMA_MODEL`
-- `NINEROUTER_BASE_URL`, `NINEROUTER_API_KEY`
+- `OLLAMA_BASE_URL`, `OLLAMA_MODEL` — processo na máquina. No Compose, a URL do container é `OLLAMA_DOCKER_BASE_URL`
+- `NINEROUTER_BASE_URL`, `NINEROUTER_API_KEY`, `NINEROUTER_MODEL`
 - `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`
+- `*_BASE_URL` e `*_MODEL` de cada provedor — opcionais; o Compose repassa esses overrides para o container
+- `AGENTS_DIR` e `PROVIDERS_CONFIG_PATH` — opcionais. Sem eles, a aplicação lê os YAML empacotados com o código
 
 Bases e modelos opcionais estão no `.env.example`. O status em `GET /providers` mostra `configured`, `default_model` e o nome do campo que falta (`api_key`, `base_url`). Não devolve chave, cabeçalho nem URL.
 
@@ -101,24 +103,35 @@ Sem um provedor alcançável a cadeia termina em HTTP 502. R4 e execução respo
 
 ## Docker
 
-A stack sobe a API e o PostgreSQL. O Ollama fica num profile opcional. A senha `cybersentinel_dev` existe só como padrão de laboratório local, presa a `127.0.0.1`. Troque `POSTGRES_PASSWORD` se for reutilizar o arquivo fora da sua máquina. Chaves de modelo continuam no `.env`, que o Compose lê para interpolar variáveis vazias por padrão.
+A stack sobe a API e o PostgreSQL. O Ollama do Compose fica no profile `ollama`. A senha `cybersentinel_dev` existe só como padrão de laboratório local, presa a `127.0.0.1`. Troque `POSTGRES_PASSWORD` se for reutilizar o arquivo fora da sua máquina. Chaves, modelos e URLs de provedor ficam no `.env`. O Compose repassa `*_API_KEY`, `*_BASE_URL` e `*_MODEL` para o container. O arquivo `.env` não entra na imagem.
+
+`OLLAMA_BASE_URL` no `.env` vale para o processo na máquina (`http://localhost:11434`). O container não usa esse valor. Dentro do container, localhost é a própria API. O serviço `api` recebe `OLLAMA_DOCKER_BASE_URL`:
+
+| Onde o Ollama roda | O que definir | URL que a API no container usa |
+| --- | --- | --- |
+| Serviço `ollama` do Compose (`docker compose --profile ollama`) | deixe `OLLAMA_DOCKER_BASE_URL` vazio | `http://ollama:11434` |
+| Ollama no host (Windows, macOS ou Linux) | `OLLAMA_DOCKER_BASE_URL=http://host.docker.internal:11434` | `http://host.docker.internal:11434` |
+
+O serviço `api` mapeia `host.docker.internal` para o host com `extra_hosts: host-gateway`. O nome resolve no Docker Engine do Linux e no Docker Desktop.
 
 ```bash
 docker compose up --build
 ```
 
-Com Ollama local na mesma rede do Compose:
+Com o Ollama no serviço do Compose:
 
 ```bash
 docker compose --profile ollama up --build
 docker compose exec ollama ollama pull gemma4
 ```
 
+Com o Ollama já instalado no host, suba a stack sem o profile e preencha `OLLAMA_DOCKER_BASE_URL` como na tabela.
+
 A API escuta em `http://127.0.0.1:8000`.
 
 ## Testes
 
-Os testes usam provedores falsos. Não há rede nem chave real.
+Os testes usam provedores falsos. Não há chamada a um modelo nem chave real.
 
 ```bash
 python3 -m venv .venv

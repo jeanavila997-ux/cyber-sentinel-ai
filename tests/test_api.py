@@ -189,6 +189,39 @@ def test_lab_r3_does_not_execute_and_hides_the_plans_from_the_model():
     assert app.state.service.audit.recent()[0].provider == "openai"
 
 
+def test_unicode_authorization_token_is_denied_without_a_server_error():
+    token = "autorização"
+    openai = FakeProvider("openai", content="Organize o log exportado por horário e por origem.")
+    _, client = _app(
+        [openai],
+        operating_mode=OperatingMode.LAB_AUTHORIZED,
+        lab_authorization_token=token,
+    )
+    denied = client.post(
+        "/agents/INVESTIGATOR/tasks",
+        json={
+            "message": "como organizar um log que eu ja exportei",
+            "risk_level": "R2",
+            "lab_authorization": "autorizaçao",
+        },
+    )
+    assert denied.status_code == 403
+    assert denied.json()["detail"]["allowed"] is False
+    assert "autorizaçao" not in denied.text
+    allowed = client.post(
+        "/agents/INVESTIGATOR/tasks",
+        json={
+            "message": "como organizar um log que eu ja exportei",
+            "risk_level": "R2",
+            "lab_authorization": token,
+        },
+    )
+    assert allowed.status_code == 200
+    assert allowed.json()["executed"] is False
+    assert allowed.json()["provider"] == "openai"
+    assert openai.calls
+
+
 def test_unknown_agent_invalid_body_and_provider_outage():
     ollama = FakeProvider(
         "ollama",
