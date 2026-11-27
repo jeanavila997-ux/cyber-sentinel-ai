@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib.resources import files
 from pathlib import Path
 
 from pydantic import AliasChoices, Field
@@ -10,6 +11,21 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from policy.levels import OperatingMode
 
 ROOT = Path(__file__).resolve().parent
+
+
+def bundled_agents_dir() -> Path:
+    return _packaged_path(files("agents"))
+
+
+def bundled_providers_config() -> Path:
+    return _packaged_path(files("config").joinpath("providers.yaml"))
+
+
+def _packaged_path(resource) -> Path:
+    path = Path(str(resource))
+    if path.exists():
+        return path
+    raise FileNotFoundError(path)
 
 
 class Settings(BaseSettings):
@@ -57,8 +73,8 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_model: str = ""
 
-    agents_dir: Path = Field(default_factory=lambda: ROOT / "agents")
-    providers_config_path: Path = Field(default_factory=lambda: ROOT / "config" / "providers.yaml")
+    agents_dir: Path = Field(default_factory=bundled_agents_dir)
+    providers_config_path: Path = Field(default_factory=bundled_providers_config)
 
 
 def get_settings() -> Settings:

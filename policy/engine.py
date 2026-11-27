@@ -124,6 +124,5 @@ def _filled(value: str | None) -> bool:
 
 
 def _secrets_equal(presented: str, expected: str) -> bool:
-    if len(presented) != len(expected):
-        return False
-    return hmac.compare_digest(presented, expected)
+    # compare_digest em str rejeita caractere fora de ASCII.
+    return hmac.compare_digest(presented.encode("utf-8"), expected.encode("utf-8"))

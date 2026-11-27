@@ -118,6 +118,23 @@ def test_r3_gates(kwargs, fragment):
     assert fragment in decision.reason
 
 
+def test_unicode_lab_token_is_compared_as_utf8_bytes():
+    token = "autorização"
+    wrong = "autorizaçao"
+    assert len(token) == len(wrong)
+    agent = _agent(RiskLevel.R2, "INVESTIGATOR")
+    engine = PolicyEngine(mode=OperatingMode.LAB_AUTHORIZED, lab_authorization_token=token)
+    denied = engine.evaluate(agent, _task(RiskLevel.R2, lab_authorization=wrong))
+    allowed = engine.evaluate(agent, _task(RiskLevel.R2, lab_authorization=token))
+    other_length = engine.evaluate(agent, _task(RiskLevel.R2, lab_authorization="não"))
+    assert denied.allowed is False
+    assert "válida" in denied.reason
+    assert wrong not in denied.reason
+    assert allowed.allowed is True
+    assert token not in allowed.reason
+    assert other_length.allowed is False
+
+
 def test_r3_allows_the_conversation_when_all_gates_pass():
     engine = PolicyEngine(mode=OperatingMode.LAB_AUTHORIZED)
     decision = engine.evaluate(

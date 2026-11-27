@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "cyber-sentinel-ai"
 version = "0.1.0"
@@ -16,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.3.0"]
+dev = ["pytest>=8.3.0", "setuptools>=69", "httpx2>=2.16"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -26,4 +30,8 @@ pythonpath = ["."]
 py-modules = ["settings"]
 
 [tool.setuptools.packages.find]
-include = ["agents*", "api*", "db*", "policy*", "providers*", "router*"]
+include = ["agents*", "api*", "config*", "db*", "policy*", "providers*", "router*"]
+
+[tool.setuptools.package-data]
+agents = ["*.yaml"]
+config = ["*.yaml"]
